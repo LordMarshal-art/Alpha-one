@@ -358,7 +358,7 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 240px;
+  max-width: 260px;
 }
 
 /* CHAT VIEW */
@@ -395,7 +395,7 @@ button {
 .empty-state {
   margin: auto;
   text-align: center;
-  max-width: 440px;
+  max-width: 460px;
   padding: 40px 16px;
 }
 
@@ -540,6 +540,7 @@ button {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .mode-select {
@@ -704,6 +705,15 @@ button {
   border-color: var(--accent);
 }
 
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .alert {
   margin-top: 10px;
   padding: 10px 12px;
@@ -797,7 +807,7 @@ button {
     <div class="sidebar-top">
       <div class="brand-row">
         <div class="brand-title">ALPHA<span> ONE</span></div>
-        <span class="version-pill">v1.6</span>
+        <span class="version-pill">v1.7</span>
       </div>
       <button type="button" class="new-chat-btn" id="newChatBtn">
         <span>+ New Chat</span>
@@ -868,7 +878,7 @@ button {
           <div class="empty-state" id="emptyState">
             <h1>Alpha One</h1>
             <p id="emptySubtext">
-              Chat uses <code>openrouter/free</code> auto routing ($0). Switch mode to Image or Video for media generation (requires OpenRouter credits).
+              Switch between <code>Cloud (OpenRouter)</code> and <code>Termux / Ollama</code> anytime. Image and Video still route through OpenRouter.
             </p>
           </div>
         </div>
@@ -885,8 +895,12 @@ button {
           ></textarea>
           <div class="composer-foot">
             <div class="composer-left">
+              <select id="backendSelect" class="mode-select" aria-label="Runtime backend">
+                <option value="supabase">Cloud (Supabase)</option>
+                <option value="ollama">Termux / Ollama</option>
+              </select>
               <select id="composerModeSelect" class="mode-select" aria-label="Generation mode">
-                <option value="chat">Mode: Chat (Free)</option>
+                <option value="chat">Mode: Chat</option>
                 <option value="image">Mode: Image</option>
                 <option value="video">Mode: Video</option>
               </select>
@@ -907,7 +921,7 @@ button {
       <div class="sec-inner">
         <div class="sec-head">
           <h1>Memory</h1>
-          <p>Persistent context stored in <code>alpha.alpha_memory</code> and included in chat prompts.</p>
+          <p>Persistent context stored in <code>alpha.alpha_memory</code> and injected into chat prompts.</p>
         </div>
         <div class="grid-2">
           <div class="panel-card">
@@ -1015,6 +1029,7 @@ button {
           <div class="row-item"><div><strong>Interface</strong><p>Chat-first Alpha One frontend.</p></div><span class="badge ok">Online</span></div>
           <div class="row-item"><div><strong>Authentication</strong><p>Supabase user session.</p></div><span class="badge off" id="ovAuthBadge">Signed out</span></div>
           <div class="row-item"><div><strong>Database</strong><p><code>alpha</code> schema connection.</p></div><span class="badge off" id="ovDbBadge">Not tested</span></div>
+          <div class="row-item"><div><strong>Termux / Ollama</strong><p id="ovOllamaUrl">http://127.0.0.1:11434</p></div><span class="badge off" id="ovOllamaBadge">Not tested</span></div>
           <div class="row-item"><div><strong>OpenRouter</strong><p>Edge Function gateway.</p></div><span class="badge off" id="ovOrBadge">Not tested</span></div>
         </div>
       </div>
@@ -1043,7 +1058,8 @@ button {
         </div>
         <div class="panel-card">
           <div class="row-item"><div><strong>Supabase</strong><p>Auth, Postgres (<code>alpha</code> schema), and Edge Functions.</p></div><span class="badge off" id="intDbBadge">Not tested</span></div>
-          <div class="row-item"><div><strong>OpenRouter</strong><p><code>openrouter/free</code> chat plus image & video endpoints.</p></div><span class="badge off" id="intOrBadge">Not tested</span></div>
+          <div class="row-item"><div><strong>Termux / Ollama</strong><p>Local ARM64 <code>/api/chat</code> endpoint on device.</p></div><span class="badge off" id="intOllamaBadge">Not tested</span></div>
+          <div class="row-item"><div><strong>OpenRouter</strong><p><code>openrouter/free</code> chat plus image &amp; video endpoints.</p></div><span class="badge off" id="intOrBadge">Not tested</span></div>
         </div>
       </div>
     </section>
@@ -1056,7 +1072,8 @@ button {
           <p>Runtime diagnostics and deployment notes.</p>
         </div>
         <div class="panel-card">
-          <div class="row-item"><div><strong>Edge Function</strong><p><code>alpha-chat</code> handles chat, memory, images, and async video polling.</p></div><span class="badge ok">Active</span></div>
+          <div class="row-item"><div><strong>Edge Function</strong><p><code>alpha-chat</code> handles cloud chat, memory, images, and async video polling.</p></div><span class="badge ok">Active</span></div>
+          <div class="row-item"><div><strong>Local Daemon</strong><p>Start with <code>OLLAMA_ORIGINS="*" ollama serve &amp;</code> in Termux.</p></div><span class="badge off" id="devOllamaBadge">Not tested</span></div>
           <div class="row-item"><div><strong>Database Schema</strong><p><code>alpha_conversations</code>, <code>alpha_messages</code>, <code>alpha_memory</code>, <code>alpha_settings</code>.</p></div><span class="badge off" id="devDbBadge">Not tested</span></div>
         </div>
       </div>
@@ -1067,7 +1084,7 @@ button {
       <div class="sec-inner">
         <div class="sec-head">
           <h1>Settings</h1>
-          <p>Account sign-in and database verification.</p>
+          <p>Account sign-in, database verification, and Termux / Ollama bridge.</p>
         </div>
         <div class="grid-2">
           <div class="panel-card">
@@ -1088,9 +1105,28 @@ button {
           </div>
 
           <div class="panel-card">
+            <h3>Termux / Ollama Local Bridge</h3>
+            <p>Connect Alpha One directly to Ollama running inside Termux on <code>127.0.0.1</code>.</p>
+            <form id="ollamaForm">
+              <label class="field-label" for="ollamaUrlInput">Ollama Base URL</label>
+              <input type="url" class="field-input" id="ollamaUrlInput" required placeholder="http://127.0.0.1:11434">
+              <label class="field-label" for="ollamaModelInput">Model Tag</label>
+              <input type="text" class="field-input" id="ollamaModelInput" required placeholder="qwen3.5:0.8b">
+              <label class="check-row">
+                <input type="checkbox" id="syncOllamaToDb">
+                <span>Save local Ollama turns to Supabase threads (when signed in)</span>
+              </label>
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button type="submit" class="btn primary" id="saveOllamaBtn">Save Bridge</button>
+                <button type="button" class="btn ghost" id="testOllamaBtn">Test Termux</button>
+              </div>
+            </form>
+            <div class="alert" id="ollamaAlert"></div>
+
+            <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
             <h3>Database Check</h3>
             <p>Verify read access to <code>alpha.alpha_settings</code> under your signed-in session.</p>
-            <button type="button" class="btn primary" id="testDbBtn" style="margin-top:12px">Test Database Connection</button>
+            <button type="button" class="btn ghost" id="testDbBtn" style="margin-top:10px">Test Database Connection</button>
             <div class="alert" id="dbAlert"></div>
           </div>
         </div>
@@ -1104,13 +1140,26 @@ const SUPABASE_URL = "https://jrupwyaggntgsulpaqyq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
 const AI_FUNCTION_NAME = "alpha-chat";
 
+const STORAGE_KEYS = {
+  backend: "alpha_backend_v1",
+  ollamaUrl: "alpha_ollama_url_v1",
+  ollamaModel: "alpha_ollama_model_v1",
+  syncDb: "alpha_ollama_sync_db_v1"
+};
+
 let alphaClient = null;
 let currentSession = null;
 let isSending = false;
 let activeConversationId = null;
 let activeMode = "chat";
+let runtimeBackend = localStorage.getItem(STORAGE_KEYS.backend) === "ollama" ? "ollama" : "supabase";
+let ollamaBaseUrl = (localStorage.getItem(STORAGE_KEYS.ollamaUrl) || "http://127.0.0.1:11434").replace(/\/+$/, "");
+let ollamaModel = (localStorage.getItem(STORAGE_KEYS.ollamaModel) || "qwen3.5:0.8b").trim();
+let syncOllamaToDb = localStorage.getItem(STORAGE_KEYS.syncDb) !== "0";
+
 let conversationsCache = [];
 let memoriesCache = [];
+let sessionMessagesCache = [];
 let editingMemoryId = null;
 let autoSpeak = false;
 let recognition = null;
@@ -1128,6 +1177,7 @@ const sendBtn = document.getElementById("sendBtn");
 const micBtn = document.getElementById("micBtn");
 const newChatBtn = document.getElementById("newChatBtn");
 const threadListEl = document.getElementById("threadList");
+const backendSelect = document.getElementById("backendSelect");
 const composerModeSelect = document.getElementById("composerModeSelect");
 const composerHint = document.getElementById("composerHint");
 const autoSpeakToggle = document.getElementById("autoSpeakToggle");
@@ -1171,22 +1221,50 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
 });
 
+function updateBackendChrome() {
+  backendSelect.value = runtimeBackend;
+  document.getElementById("ovOllamaUrl").textContent = ollamaBaseUrl;
+
+  if (runtimeBackend === "ollama") {
+    modelChip.textContent = `${ollamaModel} · Termux`;
+    document.getElementById("ovAiStat").textContent = "Termux";
+  } else {
+    modelChip.textContent = "openrouter/free";
+    document.getElementById("ovAiStat").textContent = currentSession ? "Cloud" : "Ready";
+  }
+
+  if (activeMode === "image") {
+    composerHint.textContent = "Image mode · Cloud OpenRouter credits";
+    sendBtn.textContent = "Generate";
+  } else if (activeMode === "video") {
+    composerHint.textContent = "Video mode · Cloud async job + polling";
+    sendBtn.textContent = "Generate";
+  } else if (runtimeBackend === "ollama") {
+    composerHint.textContent = `Local (${ollamaBaseUrl}) · Enter to send`;
+    sendBtn.textContent = "Send";
+  } else {
+    composerHint.textContent = "Cloud (openrouter/free) · Enter to send";
+    sendBtn.textContent = "Send";
+  }
+}
+
+function setBackend(nextBackend) {
+  runtimeBackend = nextBackend === "ollama" ? "ollama" : "supabase";
+  localStorage.setItem(STORAGE_KEYS.backend, runtimeBackend);
+  updateBackendChrome();
+}
+
+backendSelect.addEventListener("change", () => {
+  if (!isSending) setBackend(backendSelect.value);
+});
+
 function syncMode(newMode) {
   activeMode = (newMode === "image" || newMode === "video") ? newMode : "chat";
   composerModeSelect.value = activeMode;
   document.querySelectorAll(".col-mode-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.mode === activeMode);
   });
-  if (activeMode === "image") {
-    composerHint.textContent = "Image mode · OpenRouter credits required";
-    sendBtn.textContent = "Generate";
-  } else if (activeMode === "video") {
-    composerHint.textContent = "Video mode · Async job + polling (credits required)";
-    sendBtn.textContent = "Generate";
-  } else {
-    composerHint.textContent = "Chat (openrouter/free) · Enter to send";
-    sendBtn.textContent = "Send";
-  }
+  updateBackendChrome();
 }
 
 composerModeSelect.addEventListener("change", () => {
@@ -1313,7 +1391,7 @@ function applySessionUI(session) {
     signOutBtn.style.display = "inline-block";
   } else {
     authShort.textContent = "Signed out";
-    setSystemDot("Online", "");
+    setSystemDot(runtimeBackend === "ollama" ? "Local ready" : "Online", runtimeBackend === "ollama" ? "online" : "");
     setBadge("ovAuthBadge", "Signed out", "off");
     setBadge("ovDbBadge", "Not tested", "off");
     setBadge("ovOrBadge", "Not tested", "off");
@@ -1325,10 +1403,12 @@ function applySessionUI(session) {
     activeConversationId = null;
     conversationsCache = [];
     memoriesCache = [];
+    sessionMessagesCache = [];
     renderThreads();
     renderMemories();
-    showEmptyChat("Sign in under Settings to save and load threads, or test chat.");
+    showEmptyChat("Sign in for cloud threads/memory, or use Termux / Ollama directly in Chat.");
   }
+  updateBackendChrome();
 }
 
 document.getElementById("authForm").addEventListener("submit", async (e) => {
@@ -1392,6 +1472,66 @@ document.getElementById("signOutBtn").addEventListener("click", async () => {
   applySessionUI(null);
   setAlert("authAlert", "Signed out.", "info");
 });
+
+/* OLLAMA / TERMUX BRIDGE */
+function hydrateOllamaSettingsUI() {
+  document.getElementById("ollamaUrlInput").value = ollamaBaseUrl;
+  document.getElementById("ollamaModelInput").value = ollamaModel;
+  document.getElementById("syncOllamaToDb").checked = syncOllamaToDb;
+  document.getElementById("ovOllamaUrl").textContent = ollamaBaseUrl;
+}
+
+async function testOllamaBridge() {
+  const btn = document.getElementById("testOllamaBtn");
+  btn.disabled = true;
+  clearAlert("ollamaAlert");
+  try {
+    const res = await fetch(`${ollamaBaseUrl}/api/tags`, { method: "GET" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const names = Array.isArray(json?.models) ? json.models.map(m => m.name).filter(Boolean) : [];
+    setBadge("ovOllamaBadge", "Reachable", "ok");
+    setBadge("intOllamaBadge", "Reachable", "ok");
+    setBadge("devOllamaBadge", "Reachable", "ok");
+    setAlert(
+      "ollamaAlert",
+      names.length ? `Connected. Models: ${names.slice(0, 6).join(", ")}` : "Connected to Ollama (no models pulled yet).",
+      "ok"
+    );
+  } catch (err) {
+    setBadge("ovOllamaBadge", "Offline", "off");
+    setBadge("intOllamaBadge", "Offline", "off");
+    setBadge("devOllamaBadge", "Offline", "off");
+    setAlert(
+      "ollamaAlert",
+      `Could not reach ${ollamaBaseUrl} (${err.message}). Ensure OLLAMA_ORIGINS="*" ollama serve is running in Termux and page is not blocked by HTTPS mixed content.`,
+      "err"
+    );
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("ollamaForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const rawUrl = document.getElementById("ollamaUrlInput").value.trim().replace(/\/+$/, "");
+  const model = document.getElementById("ollamaModelInput").value.trim();
+  if (!rawUrl || !model) return;
+
+  ollamaBaseUrl = rawUrl;
+  ollamaModel = model;
+  syncOllamaToDb = document.getElementById("syncOllamaToDb").checked;
+
+  localStorage.setItem(STORAGE_KEYS.ollamaUrl, ollamaBaseUrl);
+  localStorage.setItem(STORAGE_KEYS.ollamaModel, ollamaModel);
+  localStorage.setItem(STORAGE_KEYS.syncDb, syncOllamaToDb ? "1" : "0");
+
+  hydrateOllamaSettingsUI();
+  updateBackendChrome();
+  setAlert("ollamaAlert", "Saved Termux / Ollama bridge settings.", "ok");
+});
+
+document.getElementById("testOllamaBtn").addEventListener("click", testOllamaBridge);
 
 async function testDb() {
   if (!alphaClient || !currentSession) {
@@ -1579,7 +1719,7 @@ async function loadThreads(preferredId = null) {
     if (activeConversationId) {
       await loadMessagesForThread(activeConversationId);
     } else {
-      showEmptyChat("Start a new thread below. Chat uses openrouter/free ($0); switch mode for Image or Video.");
+      showEmptyChat("Start a new thread below. Use Cloud (OpenRouter) or Termux / Ollama.");
     }
   } catch (err) {
     setAlert("chatAlert", "Failed to load threads: " + err.message, "err");
@@ -1600,6 +1740,8 @@ async function loadMessagesForThread(convId) {
 
     if (error) throw error;
     const rows = Array.isArray(data) ? data : [];
+    sessionMessagesCache = rows.filter(m => m.role === "user" || m.role === "assistant");
+
     if (rows.length === 0) {
       showEmptyChat("Empty thread. Send a message to begin.");
       return;
@@ -1620,7 +1762,7 @@ async function loadMessagesForThread(convId) {
         if (m.role === "assistant" && m.model) lastModel = m.model;
       }
     });
-    if (lastModel) modelChip.textContent = lastModel;
+    if (lastModel && runtimeBackend === "supabase") modelChip.textContent = lastModel;
     scrollToBottom();
   } catch (err) {
     showEmptyChat("Could not load messages.");
@@ -1639,7 +1781,10 @@ async function deleteThread(convId) {
       .eq("id", convId)
       .eq("user_id", currentSession.user.id);
     if (error) throw error;
-    if (activeConversationId === convId) activeConversationId = null;
+    if (activeConversationId === convId) {
+      activeConversationId = null;
+      sessionMessagesCache = [];
+    }
     await loadThreads(null);
   } catch (err) {
     setAlert("chatAlert", "Delete failed: " + err.message, "err");
@@ -1649,6 +1794,7 @@ async function deleteThread(convId) {
 newChatBtn.addEventListener("click", () => {
   if (isSending) return;
   activeConversationId = null;
+  sessionMessagesCache = [];
   renderThreads();
   clearAlert("chatAlert");
   switchView("chat");
@@ -1674,6 +1820,95 @@ async function pollVideo(jobId, convId) {
   return { status: "timeout", msg: `Video job ${jobId} is still rendering. Try again shortly.` };
 }
 
+function buildOllamaMessages(userText) {
+  const msgs = [];
+  if (memoriesCache.length > 0) {
+    const memLines = memoriesCache
+      .slice(0, 20)
+      .map(m => `- [${m.category || "general"}] ${m.content}`)
+      .join("\n");
+    msgs.push({
+      role: "system",
+      content: `You are Alpha One, a helpful personal AI assistant. Relevant saved user memories:\n${memLines}`
+    });
+  }
+  const recent = sessionMessagesCache.slice(-10);
+  for (const m of recent) {
+    msgs.push({ role: m.role, content: m.content || "" });
+  }
+  msgs.push({ role: "user", content: userText });
+  return msgs;
+}
+
+async function ensureConversationForLocalSync(titleText) {
+  if (!alphaClient || !currentSession?.user || !syncOllamaToDb) return null;
+  if (activeConversationId) return activeConversationId;
+  const title = (titleText || "Termux Chat").slice(0, 60);
+  const { data, error } = await alphaClient
+    .schema("alpha")
+    .from("alpha_conversations")
+    .insert({ user_id: currentSession.user.id, title })
+    .select("id")
+    .single();
+  if (error) throw error;
+  activeConversationId = data.id;
+  return activeConversationId;
+}
+
+async function persistLocalTurn(convId, userText, replyText) {
+  if (!alphaClient || !currentSession?.user || !syncOllamaToDb || !convId) return;
+  const uid = currentSession.user.id;
+  await alphaClient.schema("alpha").from("alpha_messages").insert([
+    { conversation_id: convId, user_id: uid, role: "user", content: userText, model: ollamaModel },
+    { conversation_id: convId, user_id: uid, role: "assistant", content: replyText, model: `ollama:${ollamaModel}` }
+  ]);
+  await alphaClient
+    .schema("alpha")
+    .from("alpha_conversations")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", convId)
+    .eq("user_id", uid);
+}
+
+async function sendViaOllama(text) {
+  const res = await fetch(`${ollamaBaseUrl}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: ollamaModel,
+      messages: buildOllamaMessages(text),
+      stream: false
+    })
+  });
+  if (!res.ok) {
+    const raw = await res.text().catch(() => "");
+    throw new Error(raw || `Ollama HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  const reply = data?.message?.content || data?.response || "";
+  if (!reply.trim()) throw new Error("Empty reply from Ollama.");
+
+  setBadge("ovOllamaBadge", "Reachable", "ok");
+  setBadge("intOllamaBadge", "Reachable", "ok");
+  setBadge("devOllamaBadge", "Reachable", "ok");
+
+  removeTyping();
+  appendMessage("assistant", reply, null, true, null);
+  if (autoSpeak) speakReply(reply);
+
+  sessionMessagesCache.push({ role: "user", content: text }, { role: "assistant", content: reply });
+
+  try {
+    const convId = await ensureConversationForLocalSync(text);
+    if (convId) {
+      await persistLocalTurn(convId, text, reply);
+      await loadThreads(convId);
+    }
+  } catch (syncErr) {
+    setAlert("chatAlert", "Local reply succeeded, but DB sync failed: " + syncErr.message, "info");
+  }
+}
+
 async function sendPrompt() {
   if (isSending) return;
   if (listening && recognition) recognition.stop();
@@ -1682,24 +1917,26 @@ async function sendPrompt() {
   if (!text) return;
   clearAlert("chatAlert");
 
-  if (!navigator.onLine) {
-    setAlert("chatAlert", "You are offline. Connect to the internet to message Alpha One.", "err");
-    return;
-  }
+  const modeAtSend = activeMode;
+  const backendAtSend = modeAtSend === "chat" ? runtimeBackend : "supabase";
 
-  if (!alphaClient) {
-    setAlert("chatAlert", "Supabase client not ready.", "err");
-    return;
-  }
-
-  const { data: sessData, error: sessErr } = await alphaClient.auth.getSession();
-  if (sessErr || !sessData?.session) {
-    setAlert("chatAlert", "Sign in under Settings before sending messages.", "err");
-    return;
+  if (backendAtSend === "supabase") {
+    if (!navigator.onLine) {
+      setAlert("chatAlert", "You are offline. Switch to Termux / Ollama or reconnect.", "err");
+      return;
+    }
+    if (!alphaClient) {
+      setAlert("chatAlert", "Supabase client not ready.", "err");
+      return;
+    }
+    const { data: sessData, error: sessErr } = await alphaClient.auth.getSession();
+    if (sessErr || !sessData?.session) {
+      setAlert("chatAlert", "Sign in under Settings before sending cloud messages.", "err");
+      return;
+    }
   }
 
   isSending = true;
-  const modeAtSend = activeMode;
   promptInput.value = "";
   autoGrowTextarea();
   promptInput.disabled = true;
@@ -1708,12 +1945,19 @@ async function sendPrompt() {
 
   appendMessage("user", text, null, false, null);
   setTyping(
+    backendAtSend === "ollama" ? `Termux (${ollamaModel}) is thinking...` :
     modeAtSend === "image" ? "Generating image..." :
     modeAtSend === "video" ? "Submitting video job..." :
     "Alpha One is thinking..."
   );
 
   try {
+    if (backendAtSend === "ollama") {
+      await sendViaOllama(text);
+      setSystemDot("Local ready", "online");
+      return;
+    }
+
     const payload = { message: text, mode: modeAtSend };
     if (activeConversationId) payload.conversationId = activeConversationId;
 
@@ -1755,7 +1999,7 @@ async function sendPrompt() {
       if (autoSpeak) speakReply(data.reply);
     }
 
-    if (data.model) {
+    if (data.model && runtimeBackend === "supabase") {
       modelChip.textContent = data.model;
       document.getElementById("ovAiStat").textContent = "Online";
     }
@@ -1768,8 +2012,14 @@ async function sendPrompt() {
   } catch (err) {
     removeTyping();
     appendMessage("assistant", "Could not complete request: " + err.message, null, false, null);
-    setBadge("ovOrBadge", "Error", "off");
-    setBadge("intOrBadge", "Error", "off");
+    if (backendAtSend === "ollama") {
+      setBadge("ovOllamaBadge", "Offline", "off");
+      setBadge("intOllamaBadge", "Offline", "off");
+      setBadge("devOllamaBadge", "Offline", "off");
+    } else {
+      setBadge("ovOrBadge", "Error", "off");
+      setBadge("intOrBadge", "Error", "off");
+    }
     setSystemDot("Error", "error");
   } finally {
     isSending = false;
@@ -1951,9 +2201,14 @@ document.getElementById("memFilter").addEventListener("change", renderMemories);
 /* BOOT */
 async function boot() {
   setupMic();
+  hydrateOllamaSettingsUI();
   syncMode("chat");
-  window.addEventListener("offline", () => setSystemDot("Offline", "error"));
-  window.addEventListener("online", () => setSystemDot(currentSession ? "Connected" : "Online", "online"));
+  window.addEventListener("offline", () => {
+    if (runtimeBackend !== "ollama") setSystemDot("Offline", "error");
+  });
+  window.addEventListener("online", () => {
+    setSystemDot(currentSession ? "Connected" : (runtimeBackend === "ollama" ? "Local ready" : "Online"), "online");
+  });
 
   if (!initSupabase()) return;
 
@@ -1969,7 +2224,7 @@ async function boot() {
       if (session) await Promise.all([testDb(), loadThreads(), loadMemories()]);
     });
   } catch (err) {
-    setSystemDot("Auth error", "error");
+    setSystemDot(runtimeBackend === "ollama" ? "Local ready" : "Auth error", runtimeBackend === "ollama" ? "online" : "error");
   }
 }
 
