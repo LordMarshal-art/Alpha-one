@@ -325,7 +325,7 @@ button { cursor: pointer; }
           <div class="brand-logo mini" data-logo></div>
           <div class="brand-title">Alpha One</div>
         </div>
-        <span class="version-pill">v3.2</span>
+        <span class="version-pill">v3.3</span>
       </div>
       <button type="button" class="new-chat-btn" id="newChatBtn"><span>+ New chat</span><span>⌘</span></button>
     </div>
@@ -336,6 +336,7 @@ button { cursor: pointer; }
 
       <div class="section-label">Workspace</div>
       <button type="button" class="nav-btn active" data-view="chat">✦ Chat</button>
+      <button type="button" class="nav-btn" data-view="manager">▤ Manager</button>
       <button type="button" class="nav-btn" data-view="memory">◉ Memory</button>
       <button type="button" class="nav-btn" data-view="settings">⚙ Settings</button>
     </div>
@@ -369,6 +370,53 @@ button { cursor: pointer; }
           <button type="button" class="icon-btn send" id="sendBtn" title="Send" aria-label="Send">↑</button>
         </div>
         <div class="alert" id="chatAlert" style="max-width:720px;margin:6px auto 0"></div>
+      </div>
+    </section>
+
+    <section class="secondary-view" id="view-manager">
+      <div class="sec-inner">
+        <div class="sec-head">
+          <h1>Manager &amp; Nudges</h1>
+          <p>Local SQLite commitments, 485 MUSIC cadence checks, and draft-and-confirm comms.</p>
+        </div>
+
+        <div class="panel-card">
+          <h3>Add Commitment</h3>
+          <form id="commitForm">
+            <label class="field-label" for="commitDomain">Domain</label>
+            <select class="field-input" id="commitDomain">
+              <option value="music">music</option><option value="storefront">storefront</option>
+              <option value="dev">dev</option><option value="game">game</option>
+              <option value="comms">comms</option><option value="life">life</option>
+            </select>
+            <label class="field-label" for="commitTitle">Task</label>
+            <input class="field-input" id="commitTitle" required placeholder="e.g., Tune E30 open-bed physics in Godot">
+            <div class="btn-row">
+              <button type="submit" class="btn primary">Add</button>
+              <button type="button" class="btn ghost" id="runNudgeCheckBtn">Scan for Nudges</button>
+            </div>
+          </form>
+          <div class="alert" id="mgrAlert"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Pending Nudges</h3>
+          <div id="nudgeList"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Active Commitments</h3>
+          <div id="commitList"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Draft Comms (Approval Required)</h3>
+          <textarea class="field-input" id="commsContext" rows="2" placeholder="Recipient + goal (e.g., Client asking for stems on beat remake)"></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="draftCommsBtn">Draft Reply</button>
+          </div>
+          <div class="mem-card" id="commsDraftBox" style="display:none"></div>
+        </div>
       </div>
     </section>
 
@@ -467,6 +515,7 @@ const SUPABASE_URL = "https://jrupwyaggntgsulpaqyq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JoplUxXVcfBfb2dDltRyaQ_qk6b01jy";
 const DEFAULT_MODEL = "goekdenizguelmez/JOSIEFIED-Qwen2.5:0.5b";
 const LOGO_SRC = "./logo.png";
+const LIFE_API = (localStorage.getItem("a1_life_api") || "http://127.0.0.1:5000/api/life").replace(/\/+$/, "");
 
 const LOGO_FALLBACK_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
@@ -491,6 +540,7 @@ let proactiveMin = Math.max(1, parseInt(localStorage.getItem(KEYS.proactiveMin) 
 let autoSpeak = localStorage.getItem(KEYS.autoSpeak) === "1";
 let proactiveTimer = null, recognition = null, listening = false, activeSpeakBtn = null;
 let memories = [], sessionMsgs = [];
+let lifeBrief = { commitments: [], nudges: [], milestones: [], pack_stall_days: null };
 
 function renderLogoEl(el) {
   if (!el) return;
@@ -521,6 +571,7 @@ function switchView(name) {
   document.getElementById("sidebar").classList.remove("open");
   document.getElementById("backdrop").classList.remove("show");
   if (name === "memory" && currentSession) loadMemories();
+  if (name === "manager") loadLifeBrief();
 }
 document.querySelectorAll(".nav-btn[data-view]").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.getElementById("mobileMenuBtn").addEventListener("click", () => {
@@ -669,7 +720,11 @@ function removeTyping() { const t = document.getElementById("typingRow"); if (t)
 
 function buildMessages(userText, extraSystem = "") {
   let sys = "You are Alpha One, Marshal's sharp, witty, slightly cynical but fiercely loyal pocket AI companion. Keep replies concise, honest, and genuinely useful.";
-  if (memories.length) sys += "\nSaved memories:\n" + memories.slice(0, 15).map(m => `- [${m.category}] ${m.content}`).join("\n");
+  const hotTasks = (lifeBrief.commitments || []).slice(0, 5).map(c => `- [${c.domain}] ${c.title}`).join("\n");
+  const pendingNudges = (lifeBrief.nudges || []).slice(0, 3).map(n => `- ${n.summary}`).join("\n");
+  if (hotTasks) sys += "\nActive commitments:\n" + hotTasks;
+  if (pendingNudges) sys += "\nPending nudges:\n" + pendingNudges;
+  if (memories.length) sys += "\nKey memories:\n" + memories.slice(0, 6).map(m => `- [${m.category}] ${m.content}`).join("\n");
   if (extraSystem) sys += "\n" + extraSystem;
   const msgs = [{ role: "system", content: sys }];
   sessionMsgs.slice(-10).forEach(m => msgs.push({ role: m.role, content: m.content }));
@@ -739,6 +794,89 @@ function resetProactiveTimer() {
   if (proactiveTimer) { clearInterval(proactiveTimer); proactiveTimer = null; }
   if (proactiveOn) proactiveTimer = setInterval(triggerProactiveCheckIn, proactiveMin * 60 * 1000);
 }
+
+/* Manager & Nudges (Local SQLite API) */
+async function loadLifeBrief() {
+  try {
+    const r = await fetch(`${LIFE_API}/brief`);
+    if (!r.ok) return;
+    lifeBrief = await r.json();
+    renderManager();
+  } catch (_) {}
+}
+
+function renderManager() {
+  const nList = document.getElementById("nudgeList");
+  const cList = document.getElementById("commitList");
+  if (!nList || !cList) return;
+
+  nList.innerHTML = (lifeBrief.nudges || []).length ? "" : '<p style="font-size:12px;color:var(--muted)">No pending nudges.</p>';
+  (lifeBrief.nudges || []).forEach(n => {
+    const card = document.createElement("div"); card.className = "mem-card";
+    card.innerHTML = `<div class="mem-top"><span class="mem-cat">${n.kind}</span></div><div class="mem-body"></div><div class="btn-row"></div>`;
+    card.querySelector(".mem-body").textContent = n.summary;
+    const row = card.querySelector(".btn-row");
+    const acc = document.createElement("button"); acc.type = "button"; acc.className = "btn primary"; acc.textContent = "Accept";
+    acc.onclick = async () => { await fetch(`${LIFE_API}/nudges/${n.id}/accept`, { method: "POST" }); loadLifeBrief(); };
+    const dis = document.createElement("button"); dis.type = "button"; dis.className = "btn ghost"; dis.textContent = "Dismiss";
+    dis.onclick = async () => { await fetch(`${LIFE_API}/nudges/${n.id}/dismiss`, { method: "POST" }); loadLifeBrief(); };
+    row.append(acc, dis); nList.appendChild(card);
+  });
+
+  cList.innerHTML = (lifeBrief.commitments || []).length ? "" : '<p style="font-size:12px;color:var(--muted)">Nothing queued.</p>';
+  (lifeBrief.commitments || []).forEach(c => {
+    const card = document.createElement("div"); card.className = "mem-card";
+    card.innerHTML = `<div class="mem-top"><span class="mem-cat">${c.domain} · ${c.energy}</span></div><div class="mem-body"></div><div class="btn-row"></div>`;
+    card.querySelector(".mem-body").textContent = c.title;
+    const done = document.createElement("button"); done.type = "button"; done.className = "btn ghost"; done.textContent = "Mark Done";
+    done.onclick = async () => { await fetch(`${LIFE_API}/commitments/${c.id}/done`, { method: "POST" }); loadLifeBrief(); };
+    card.querySelector(".btn-row").appendChild(done); cList.appendChild(card);
+  });
+}
+
+document.getElementById("commitForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("commitTitle").value.trim();
+  const domain = document.getElementById("commitDomain").value;
+  if (!title) return;
+  try {
+    const r = await fetch(`${LIFE_API}/commitments`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, domain })
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    document.getElementById("commitTitle").value = "";
+    setAlert("mgrAlert", "Commitment saved to SQLite.", "ok");
+    loadLifeBrief();
+  } catch (err) {
+    setAlert("mgrAlert", "Could not reach local API: " + err.message, "err");
+  }
+});
+
+document.getElementById("runNudgeCheckBtn")?.addEventListener("click", async () => {
+  try {
+    const r = await fetch(`${LIFE_API}/nudges/check`, { method: "POST" });
+    const j = await r.json();
+    setAlert("mgrAlert", `Scan complete (${(j.created || []).length} new nudges).`, "info");
+    loadLifeBrief();
+  } catch (err) {
+    setAlert("mgrAlert", "Could not reach local API: " + err.message, "err");
+  }
+});
+
+document.getElementById("draftCommsBtn")?.addEventListener("click", async () => {
+  const ctx = document.getElementById("commsContext").value.trim();
+  if (!ctx) return;
+  const box = document.getElementById("commsDraftBox");
+  box.style.display = "block"; box.textContent = "Drafting (will not auto-send)...";
+  try {
+    const msgs = buildMessages(`Draft a short, direct reply for: ${ctx}`, "Draft only. Do not send anything.");
+    const draft = runtimeBackend === "ollama" ? await callOllama(msgs) : "Switch to Ollama or wire cloud draft.";
+    box.textContent = draft;
+  } catch (err) {
+    box.textContent = "Draft failed: " + err.message;
+  }
+});
 
 /* Settings Bindings */
 function hydrateSettings() {
@@ -827,7 +965,7 @@ document.getElementById("signOutBtn").addEventListener("click", async () => {
 
 (async function boot() {
   document.querySelectorAll("[data-logo]").forEach(renderLogoEl);
-  hydrateSettings(); setupMic(); showEmptyState(); resetProactiveTimer();
+  hydrateSettings(); setupMic(); showEmptyState(); resetProactiveTimer(); loadLifeBrief();
   if (window.supabase?.createClient) {
     alphaClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const { data } = await alphaClient.auth.getSession();
